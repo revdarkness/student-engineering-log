@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity Log &amp; Student Accountability Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    line-height: 1.5;
+    padding: 20px;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #16213e;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: #888;
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #16213e;
+    margin-bottom: 14px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #e8ecf1;
+  }
+
+  /* Header form grid */
+  .header-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  .field { display: flex; flex-direction: column; }
+  .field label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #555;
+    margin-bottom: 4px;
+  }
+
+  .field input, .field select, .field textarea {
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: #1a1a2e;
+    background: #fafbfc;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: #4361ee;
+    box-shadow: 0 0 0 3px rgba(67,97,238,0.12);
+  }
+
+  .field textarea { resize: vertical; min-height: 80px; }
+
+  /* Log table */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  thead th {
+    background: #16213e;
+    color: #fff;
+    padding: 10px 8px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  thead th:first-child { border-radius: 6px 0 0 0; }
+  thead th:last-child { border-radius: 0 6px 0 0; }
+
+  tbody tr { transition: background 0.1s; }
+  tbody tr:nth-child(even) { background: #f7f8fa; }
+  tbody tr:hover { background: #eef1f7; }
+
+  tbody td {
+    padding: 6px 6px;
+    vertical-align: top;
+    border-bottom: 1px solid #eee;
+  }
+
+  tbody input[type="date"],
+  tbody input[type="time"] {
+    border: 1px solid #d0d5dd;
+    border-radius: 4px;
+    padding: 5px 6px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    background: #fff;
+    width: 100%;
+    min-width: 110px;
+  }
+
+  tbody input[type="text"] {
+    border: 1px solid #d0d5dd;
+    border-radius: 4px;
+    padding: 5px 6px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    background: #fff;
+    width: 100%;
+  }
+
+  td.task-col input { min-width: 160px; }
+  td.progress-col input { min-width: 140px; }
+  td.evidence-col input { min-width: 130px; }
+
+  /* Skills tags */
+  .skills-cell { min-width: 180px; }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+  .skill-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid #c5cad3;
+    color: #666;
+    background: #f5f6f8;
+    user-select: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .skill-tag.active {
+    background: #4361ee;
+    color: #fff;
+    border-color: #4361ee;
+  }
+
+  /* Self-rating */
+  .rating-cell { min-width: 130px; }
+  .rating-group { display: flex; gap: 3px; }
+  .rating-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 2px solid #d0d5dd;
+    background: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: #888;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rating-btn:hover { border-color: #888; }
+  .rating-btn.selected { color: #fff; border-color: transparent; }
+  .rating-btn.selected[data-val="1"] { background: #e63946; }
+  .rating-btn.selected[data-val="2"] { background: #f4845f; }
+  .rating-btn.selected[data-val="3"] { background: #f0c929; }
+  .rating-btn.selected[data-val="4"] { background: #6ec46e; }
+  .rating-btn.selected[data-val="5"] { background: #2d9c2d; }
+
+  /* Delete btn */
+  .del-btn {
+    background: none;
+    border: none;
+    color: #c0c0c0;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  .del-btn:hover { color: #e63946; background: #fef1f2; }
+
+  /* Add entry button */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: #4361ee; color: #fff; }
+  .btn-primary:hover { background: #3651d4; }
+
+  .btn-row { margin-top: 12px; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .stat-box {
+    background: #f7f8fa;
+    border-radius: 8px;
+    padding: 14px 20px;
+    min-width: 140px;
+    flex: 1;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #888;
+    margin-bottom: 2px;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #16213e;
+  }
+
+  .stat-value.hours { color: #4361ee; }
+  .stat-value.rating { color: #2d9c2d; }
+
+  /* Skills summary tags */
+  .skills-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .summary-tag {
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  /* Summary section */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .full-width { grid-column: 1 / -1; }
+
+  /* Instruction banner */
+  .instruction-banner {
+    background: linear-gradient(135deg, #4361ee 0%, #3a86a8 100%);
+    color: #fff;
+    border-radius: 10px;
+    padding: 16px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .instruction-banner p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .instruction-banner strong {
+    font-size: 1rem;
+  }
+
+  .btn-print {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 22px;
+    border: 2px solid #fff;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .btn-print:hover {
+    background: #fff;
+    color: #4361ee;
+  }
+
+  /* Rating legend */
+  .rating-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.75rem;
+    color: #888;
+    margin-bottom: 10px;
+  }
+  .rating-legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Print styles */
+  @media print {
+    body { background: #fff; padding: 10px; font-size: 11pt; }
+    .card { box-shadow: none; border: 1px solid #ddd; page-break-inside: avoid; }
+    .btn, .btn-row, .del-btn, .no-print, .instruction-banner { display: none !important; }
+    thead th { background: #333 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .skill-tag.active {
+      background: #4361ee !important;
+      color: #fff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .rating-btn.selected {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .stat-box {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    tbody tr:nth-child(even) {
+      background: #f3f3f3 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    input, select, textarea {
+      border: none !important;
+      background: transparent !important;
+      padding: 2px !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .header-grid { grid-template-columns: 1fr 1fr; }
+    .summary-grid { grid-template-columns: 1fr; }
+    body { padding: 10px; }
+    .card { padding: 16px; }
+  }
+
+  @media (max-width: 480px) {
+    .header-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Instruction Banner -->
+  <div class="instruction-banner">
+    <div>
+      <p><strong>How to submit:</strong> Fill out your activity log below, then click the Save as PDF button (or press Ctrl+P). Choose "Save as PDF" as your printer, save the file, and upload it to the Canvas assignment.</p>
+    </div>
+    <button class="btn-print" onclick="window.print()">Save as PDF</button>
+  </div>
+
+  <!-- Header -->
+  <div class="card">
+    <h1>Activity Log &amp; Student Accountability Tracker</h1>
+    <p class="subtitle">Engineering Design / Robotics / NASA HUNCH -- Electronic Portfolio Tracker</p>
+
+    <div class="header-grid">
+      <div class="field">
+        <label for="studentName">Student Name</label>
+        <input type="text" id="studentName" placeholder="Last, First">
+      </div>
+      <div class="field">
+        <label for="course">Course</label>
+        <select id="course">
+          <option value="">Select course...</option>
+          <option value="Engineering Design">Engineering Design</option>
+          <option value="Robotics">Robotics</option>
+          <option value="NASA HUNCH">NASA HUNCH</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="projectName">Project Name</label>
+        <input type="text" id="projectName" placeholder="Project or unit name">
+      </div>
+      <div class="field">
+        <label for="startDate">Start Date</label>
+        <input type="date" id="startDate">
+      </div>
+      <div class="field">
+        <label for="endDate">End Date</label>
+        <input type="date" id="endDate">
+      </div>
+      <div class="field">
+        <label for="period">Period</label>
+        <select id="period">
+          <option value="">Select...</option>
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option>8</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Log -->
+  <div class="card">
+    <h2>Daily / Session Log</h2>
+
+    <div class="rating-legend no-print">
+      <span><span class="legend-dot" style="background:#e63946"></span> 1 = Minimal effort</span>
+      <span><span class="legend-dot" style="background:#f4845f"></span> 2 = Below expectations</span>
+      <span><span class="legend-dot" style="background:#f0c929"></span> 3 = Met expectations</span>
+      <span><span class="legend-dot" style="background:#6ec46e"></span> 4 = Above expectations</span>
+      <span><span class="legend-dot" style="background:#2d9c2d"></span> 5 = Exceptional</span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="logTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Time In</th>
+            <th>Time Out</th>
+            <th>Task Description</th>
+            <th>Skills Used</th>
+            <th>Progress Made</th>
+            <th>Evidence / Artifacts</th>
+            <th>Rating</th>
+            <th class="no-print"></th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+
+    <div class="btn-row no-print">
+      <button class="btn btn-primary" onclick="addRow()">+ Add Entry</button>
+    </div>
+
+    <!-- Auto-calculated stats -->
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-box">
+        <div class="stat-label">Total Hours Logged</div>
+        <div class="stat-value hours" id="totalHours">0.0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Average Self-Rating</div>
+        <div class="stat-value rating" id="avgRating">--</div>
+      </div>
+      <div class="stat-box" style="flex:2">
+        <div class="stat-label">Skills Frequency</div>
+        <div class="skills-summary" id="skillsSummary">
+          <span style="color:#aaa;font-size:0.8rem;">No skills logged yet</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Section -->
+  <div class="card">
+    <h2>Summary &amp; Reflection</h2>
+    <div class="summary-grid">
+      <div class="field full-width">
+        <label for="selfAssessment">Overall Self-Assessment</label>
+        <textarea id="selfAssessment" rows="4" placeholder="Reflect on your work this period. What did you accomplish? What challenges did you face? What would you do differently?"></textarea>
+      </div>
+      <div class="field full-width">
+        <label for="nextGoals">Goals for Next Session</label>
+        <textarea id="nextGoals" rows="3" placeholder="What do you plan to work on next? What do you need to complete your project?"></textarea>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SKILLS = ['CAD','Programming','Fabrication','Testing','Research','Design','Collaboration','Presentation','Documentation','Other'];
+const SKILL_COLORS = ['#4361ee','#7209b7','#e63946','#f77f00','#2d9c2d','#3a86a8','#e36bae','#8338ec','#457b9d','#888'];
+
+let rowCounter = 0;
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function buildSkillTags(rowId) {
+  return SKILLS.map((s, i) =>
+    `<span class="skill-tag" data-skill="${s}" data-row="${rowId}" onclick="toggleSkill(this)">${s}</span>`
+  ).join('');
+}
+
+function buildRatingBtns(rowId) {
+  let html = '<div class="rating-group">';
+  for (let v = 1; v <= 5; v++) {
+    html += `<button type="button" class="rating-btn" data-val="${v}" data-row="${rowId}" onclick="selectRating(this)" title="${ratingLabel(v)}">${v}</button>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function ratingLabel(v) {
+  return ['','Minimal effort','Below expectations','Met expectations','Above expectations','Exceptional'][v];
+}
+
+function addRow() {
+  rowCounter++;
+  const id = rowCounter;
+  const tr = document.createElement('tr');
+  tr.id = 'row-' + id;
+  tr.dataset.rowId = id;
+  tr.innerHTML = `
+    <td><input type="date" value="${todayStr()}" onchange="recalc()"></td>
+    <td><input type="time" onchange="recalc()"></td>
+    <td><input type="time" onchange="recalc()"></td>
+    <td class="task-col"><input type="text" placeholder="What did you work on?"></td>
+    <td class="skills-cell"><div class="skill-tags">${buildSkillTags(id)}</div></td>
+    <td class="progress-col"><input type="text" placeholder="What did you accomplish?"></td>
+    <td class="evidence-col"><input type="text" placeholder="Links, files, photos..."></td>
+    <td class="rating-cell">${buildRatingBtns(id)}</td>
+    <td class="no-print"><button class="del-btn" onclick="deleteRow(${id})" title="Remove entry">&times;</button></td>
+  `;
+  document.getElementById('logBody').appendChild(tr);
+  recalc();
+}
+
+function deleteRow(id) {
+  const row = document.getElementById('row-' + id);
+  if (row) row.remove();
+  recalc();
+}
+
+function toggleSkill(el) {
+  el.classList.toggle('active');
+  recalc();
+}
+
+function selectRating(el) {
+  const group = el.parentElement;
+  group.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  recalc();
+}
+
+function recalc() {
+  const rows = document.querySelectorAll('#logBody tr');
+  let totalMinutes = 0;
+  let ratingSum = 0;
+  let ratingCount = 0;
+  const skillCounts = {};
+
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const timeIn = inputs[1]?.value;
+    const timeOut = inputs[2]?.value;
+
+    if (timeIn && timeOut) {
+      const [h1,m1] = timeIn.split(':').map(Number);
+      const [h2,m2] = timeOut.split(':').map(Number);
+      const diff = (h2*60+m2) - (h1*60+m1);
+      if (diff > 0) totalMinutes += diff;
+    }
+
+    const selected = row.querySelector('.rating-btn.selected');
+    if (selected) {
+      ratingSum += parseInt(selected.dataset.val);
+      ratingCount++;
+    }
+
+    row.querySelectorAll('.skill-tag.active').forEach(tag => {
+      const s = tag.dataset.skill;
+      skillCounts[s] = (skillCounts[s] || 0) + 1;
+    });
+  });
+
+  // Total hours
+  const hours = (totalMinutes / 60).toFixed(1);
+  document.getElementById('totalHours').textContent = hours;
+
+  // Average rating
+  const avgEl = document.getElementById('avgRating');
+  if (ratingCount > 0) {
+    const avg = (ratingSum / ratingCount).toFixed(1);
+    avgEl.textContent = avg;
+    const avgNum = parseFloat(avg);
+    if (avgNum < 2) avgEl.style.color = '#e63946';
+    else if (avgNum < 3) avgEl.style.color = '#f4845f';
+    else if (avgNum < 4) avgEl.style.color = '#f0c929';
+    else if (avgNum < 4.5) avgEl.style.color = '#6ec46e';
+    else avgEl.style.color = '#2d9c2d';
+  } else {
+    avgEl.textContent = '--';
+    avgEl.style.color = '#2d9c2d';
+  }
+
+  // Skills summary
+  const summaryEl = document.getElementById('skillsSummary');
+  const sorted = Object.entries(skillCounts).sort((a,b) => b[1] - a[1]);
+  if (sorted.length === 0) {
+    summaryEl.innerHTML = '<span style="color:#aaa;font-size:0.8rem;">No skills logged yet</span>';
+  } else {
+    summaryEl.innerHTML = sorted.map(([skill, count]) => {
+      const idx = SKILLS.indexOf(skill);
+      const color = SKILL_COLORS[idx] || '#888';
+      return `<span class="summary-tag" style="background:${color}">${skill} (${count})</span>`;
+    }).join('');
+  }
+}
+
+// Initialize with 5 blank rows
+for (let i = 0; i < 5; i++) addRow();
+</script>
+
+</body>
+</html>

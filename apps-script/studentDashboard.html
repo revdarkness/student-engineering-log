@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    line-height: 1.5;
+    padding: 20px;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+  }
+
+  h1 { font-size: 1.6rem; font-weight: 700; color: #16213e; margin-bottom: 4px; }
+  .subtitle { font-size: 0.85rem; color: #888; margin-bottom: 0; }
+
+  h2 {
+    font-size: 1.15rem; font-weight: 600; color: #16213e;
+    margin-bottom: 14px; padding-bottom: 6px;
+    border-bottom: 2px solid #e8ecf1;
+  }
+
+  /* Stats bar */
+  .stats-bar { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+
+  .stat-box {
+    background: #f7f8fa; border-radius: 8px;
+    padding: 14px 20px; min-width: 140px; flex: 1;
+  }
+
+  .stat-label {
+    font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.04em; color: #888; margin-bottom: 2px;
+  }
+
+  .stat-value { font-size: 1.5rem; font-weight: 700; color: #16213e; }
+  .stat-value.hours { color: #4361ee; }
+  .stat-value.rating { color: #2d9c2d; }
+  .stat-value.entries { color: #16213e; }
+
+  /* Skills tags */
+  .skills-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .summary-tag {
+    padding: 4px 12px; border-radius: 14px;
+    font-size: 0.8rem; font-weight: 600; color: #fff;
+  }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+  thead th {
+    background: #16213e; color: #fff; padding: 10px 8px;
+    text-align: left; font-weight: 600; font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
+  }
+  thead th:first-child { border-radius: 6px 0 0 0; }
+  thead th:last-child { border-radius: 0 6px 0 0; }
+
+  tbody tr:nth-child(even) { background: #f7f8fa; }
+  tbody td { padding: 8px 8px; vertical-align: top; border-bottom: 1px solid #eee; }
+
+  .rating-badge {
+    display: inline-block; width: 28px; height: 28px; border-radius: 50%;
+    text-align: center; line-height: 28px; font-weight: 700; font-size: 0.8rem; color: #fff;
+  }
+
+  .rating-1 { background: #e63946; }
+  .rating-2 { background: #f4845f; }
+  .rating-3 { background: #f0c929; }
+  .rating-4 { background: #6ec46e; }
+  .rating-5 { background: #2d9c2d; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: #888;
+  }
+  .empty-state h2 { border: none; color: #888; }
+
+  .loading { text-align: center; padding: 40px; color: #888; font-size: 1rem; }
+
+  .skill-pills { display: flex; flex-wrap: wrap; gap: 3px; }
+  .skill-pill {
+    display: inline-block; padding: 2px 7px; border-radius: 10px;
+    font-size: 0.72rem; font-weight: 600; background: #e8ecf1; color: #555;
+  }
+
+  /* Rating legend */
+  .rating-legend {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    font-size: 0.75rem; color: #888; margin-bottom: 10px;
+  }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+    vertical-align: middle; margin-right: 3px;
+  }
+
+  @media (max-width: 768px) {
+    body { padding: 10px; }
+    .card { padding: 16px; }
+    .stats-bar { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1>My Engineering Log</h1>
+    <p class="subtitle" id="emailDisplay"></p>
+  </div>
+
+  <div id="loading" class="loading">Loading your data...</div>
+
+  <div id="content" style="display:none;">
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-label">Total Entries</div>
+        <div class="stat-value entries" id="totalEntries">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Total Hours Logged</div>
+        <div class="stat-value hours" id="totalHours">0.0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Average Self-Rating</div>
+        <div class="stat-value rating" id="avgRating">--</div>
+      </div>
+      <div class="stat-box" style="flex:2;">
+        <div class="stat-label">Top Skills</div>
+        <div class="skills-summary" id="topSkills"></div>
+      </div>
+    </div>
+
+    <!-- Log Table -->
+    <div class="card">
+      <h2>Session History</h2>
+
+      <div class="rating-legend">
+        <span><span class="legend-dot" style="background:#e63946"></span> 1 = Minimal effort</span>
+        <span><span class="legend-dot" style="background:#f4845f"></span> 2 = Below expectations</span>
+        <span><span class="legend-dot" style="background:#f0c929"></span> 3 = Met expectations</span>
+        <span><span class="legend-dot" style="background:#6ec46e"></span> 4 = Above expectations</span>
+        <span><span class="legend-dot" style="background:#2d9c2d"></span> 5 = Exceptional</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Project</th>
+              <th>Time</th>
+              <th>Hrs</th>
+              <th>Task</th>
+              <th>Skills</th>
+              <th>Progress</th>
+              <th>Rating</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Goals -->
+    <div class="card" id="goalsCard" style="display:none;">
+      <h2>Your Latest Goal</h2>
+      <p id="latestGoal" style="font-size:0.95rem;color:#333;"></p>
+    </div>
+  </div>
+
+  <div id="emptyState" class="card empty-state" style="display:none;">
+    <h2>No entries yet</h2>
+    <p>Submit your first engineering log entry using the form your teacher provided.</p>
+  </div>
+</div>
+
+<script>
+var SKILL_COLORS = {
+  'CAD': '#4361ee',
+  'Programming': '#7209b7',
+  'Fabrication': '#e63946',
+  'Testing': '#f77f00',
+  'Research': '#2d9c2d',
+  'Design': '#3a86a8',
+  'Collaboration': '#e36bae',
+  'Presentation': '#8338ec',
+  'Documentation': '#457b9d',
+  'Other': '#888'
+};
+
+google.script.run
+  .withSuccessHandler(renderDashboard)
+  .withFailureHandler(function(err) {
+    document.getElementById('loading').textContent = 'Error loading data. Please try refreshing.';
+  })
+  .getStudentData();
+
+function renderDashboard(result) {
+  document.getElementById('loading').style.display = 'none';
+
+  if (result.error) {
+    document.getElementById('emptyState').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('emailDisplay').textContent = result.email;
+
+  if (result.entries.length === 0) {
+    document.getElementById('emptyState').style.display = 'block';
+    return;
+  }
+
+  document.getElementById('content').style.display = 'block';
+
+  // Stats
+  var stats = result.stats;
+  document.getElementById('totalEntries').textContent = stats.totalEntries;
+  document.getElementById('totalHours').textContent = stats.totalHours;
+
+  if (stats.avgRating !== null) {
+    var ratingEl = document.getElementById('avgRating');
+    ratingEl.textContent = stats.avgRating;
+    if (stats.avgRating < 2) ratingEl.style.color = '#e63946';
+    else if (stats.avgRating < 3) ratingEl.style.color = '#f4845f';
+    else if (stats.avgRating < 4) ratingEl.style.color = '#f0c929';
+    else if (stats.avgRating < 4.5) ratingEl.style.color = '#6ec46e';
+    else ratingEl.style.color = '#2d9c2d';
+  }
+
+  // Top skills
+  var skillsEl = document.getElementById('topSkills');
+  if (stats.topSkills.length === 0) {
+    skillsEl.innerHTML = '<span style="color:#aaa;font-size:0.8rem;">None yet</span>';
+  } else {
+    skillsEl.innerHTML = stats.topSkills.map(function(s) {
+      var color = SKILL_COLORS[s.name] || '#888';
+      return '<span class="summary-tag" style="background:' + color + '">' + s.name + ' (' + s.count + ')</span>';
+    }).join('');
+  }
+
+  // Table rows
+  var tbody = document.getElementById('logBody');
+  tbody.innerHTML = result.entries.map(function(entry) {
+    var ratingClass = 'rating-' + (entry.rating || 3);
+    var skillPills = entry.skills.split(',').map(function(s) {
+      s = s.trim();
+      if (!s) return '';
+      return '<span class="skill-pill">' + s + '</span>';
+    }).join('');
+
+    return '<tr>' +
+      '<td style="white-space:nowrap;">' + entry.date + '</td>' +
+      '<td>' + (entry.project || '') + '</td>' +
+      '<td style="white-space:nowrap;">' + entry.timeIn + ' - ' + entry.timeOut + '</td>' +
+      '<td>' + (Number(entry.duration).toFixed(1)) + '</td>' +
+      '<td>' + (entry.task || '') + '</td>' +
+      '<td><div class="skill-pills">' + skillPills + '</div></td>' +
+      '<td>' + (entry.progress || '') + '</td>' +
+      '<td><span class="rating-badge ' + ratingClass + '">' + (entry.rating || '-') + '</span></td>' +
+      '</tr>';
+  }).join('');
+
+  // Latest goal
+  var lastEntry = result.entries[0];
+  if (lastEntry && lastEntry.goals) {
+    document.getElementById('goalsCard').style.display = 'block';
+    document.getElementById('latestGoal').textContent = lastEntry.goals;
+  }
+}
+</script>
+
+</body>
+</html>
